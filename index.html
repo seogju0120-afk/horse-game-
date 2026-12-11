@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>경마 게임</title>
+<meta name="claude:search" content="다섯 마리의 말이 달리는 경마 시뮬레이션 게임입니다. 최대 5명이 각자 말에 포인트를 배팅하고, 1~3등 순위에 따라 보상을 받습니다. 모든 말의 우승 확률은 동일합니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--text:#1d1d1b;--muted:#6b6a64;--track:#e9e3d3;--line:#d6cfb9;--accent:#2d6a4f;--accent-text:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161714;--card:#212320;--text:#f0eee6;--muted:#a3a198;--track:#2c2e29;--line:#46483f;--accent:#52b788;--accent-text:#0f1a14}}
+:root[data-theme="dark"]{--bg:#161714;--card:#212320;--text:#f0eee6;--muted:#a3a198;--track:#2c2e29;--line:#46483f;--accent:#52b788;--accent-text:#0f1a14}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;padding:20px 14px 32px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+.track{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;position:relative;overflow:hidden}
+.lane{position:relative;height:52px;background:var(--track);border-radius:8px;margin:6px 0;display:flex;align-items:center}
+.num{width:34px;flex:none;text-align:center;font-weight:700;font-size:.95rem}
+.run{position:relative;flex:1;height:100%;margin-right:26px}
+.horse{position:absolute;top:50%;left:0;width:64px;height:40px;transform:translate(0,-50%)}
+.horse svg{display:block;width:100%;height:100%;overflow:visible}
+.leg{animation:swing .5s ease-in-out infinite}
+.leg.b{animation-delay:-.25s}
+.bob{animation:bob .25s ease-in-out infinite alternate}
+.tail{transform-origin:20px 20px;animation:wag .25s ease-in-out infinite alternate}
+.mv{animation-play-state:paused}
+.running .mv{animation-play-state:running}
+.running .horse.fin .mv{animation-play-state:paused}
+@keyframes swing{0%{transform:rotate(-40deg)}50%{transform:rotate(40deg)}100%{transform:rotate(-40deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2.5px)}}
+@keyframes wag{from{transform:rotate(-8deg)}to{transform:rotate(12deg)}}
+.finish{position:absolute;top:16px;bottom:16px;right:36px;width:6px;background:repeating-linear-gradient(0deg,var(--text) 0 6px,transparent 6px 12px);opacity:.55;border-radius:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:14px}
+.row,.row2{display:flex;align-items:center;gap:8px}
+.row{justify-content:space-between;margin-bottom:8px}
+.info{color:var(--muted);font-size:.85rem;line-height:1.6;margin:0}
+.info b{color:var(--text)}
+.bar{display:flex;gap:10px;align-items:center;margin:16px 0;flex-wrap:wrap}
+button{font:inherit;font-weight:700;background:var(--accent);color:var(--accent-text);border:0;border-radius:10px;padding:12px 26px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.pick,button.sm,button.cnt{background:var(--track);color:var(--text);border:2px solid transparent;padding:10px 0;font-weight:600}
+button.sm{padding:10px 12px;white-space:nowrap}
+button.cnt{padding:8px 14px}
+button.on{border-color:var(--accent)}
+.picks{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+.amt{flex:1;min-width:0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.pl{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.pl:first-child{border-top:0;padding-top:0;margin-top:0}
+.pb{font-weight:700}
+#msg{color:var(--muted);font-size:.95rem}
+#result{display:none}
+#result h2{font-size:1.1rem;margin:0 0 8px}
+#result ol,#result ul{margin:0 0 10px;padding-left:22px}
+#result li{padding:3px 0}
+.win{color:var(--accent);font-weight:700}.lose{color:#e63946;font-weight:700}
+.c1{color:#e63946}.c2{color:#f4a261}.c3{color:#2a9d8f}.c4{color:#4a6fe3}.c5{color:#9b5de5}
+body{--bg:#0f2a1d;--card:#f4e9d0;--text:#2a1a12;--muted:#7a6448;--line:#b8923d;--gold:#e8c46a;
+font-family:"Do Hyeon","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:17px;color:var(--gold);
+background:repeating-linear-gradient(45deg,rgba(232,196,106,.05) 0 2px,transparent 2px 14px),radial-gradient(ellipse at 50% -10%,#21603e 0,#0f2a1d 55%,#07140d 100%);background-attachment:fixed}
+h1{font-family:"Black Han Sans","Do Hyeon",sans-serif;font-weight:400;font-size:2.1rem;text-align:center;letter-spacing:.06em;color:var(--gold);text-shadow:0 2px 0 #7a1a22,0 4px 0 #3d0d12,0 0 22px rgba(232,196,106,.35);margin:6px 0 4px}
+h1::after{content:"";display:block;height:20px;margin-top:12px;border:2px solid var(--gold);background:repeating-conic-gradient(#111 0 25%,#f4e9d0 0 50%) 0 0/10px 10px}
+p.sub{text-align:center;color:#cdbb8a;margin:10px 0 18px}
+.panel,#result{color:var(--text);background:linear-gradient(#f8eed6,#ecdcb6);border:3px double var(--line);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.5)}
+.track{background:#4a2c17;border:4px solid var(--gold);border-radius:12px;padding:12px;box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 0 0 3px #2d1a0d}
+.lane{background:repeating-linear-gradient(90deg,#3f8c50 0 36px,#357b46 36px 72px);border:1px solid #1d4429;box-shadow:inset 0 4px 8px rgba(0,0,0,.4)}
+.num{background:#f4e9d0;border-radius:6px;margin-left:6px;width:40px;padding:3px 0;font-family:"Black Han Sans",sans-serif;font-weight:400;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.finish{width:8px;background:repeating-linear-gradient(0deg,#111 0 6px,#fff 6px 12px);opacity:1}
+button{font-family:inherit;font-size:1.05rem;letter-spacing:.05em;background:linear-gradient(#d62f3c,#9f1c28);color:#fff3d6;border:2px solid var(--gold);border-radius:8px;text-shadow:0 1px 0 rgba(0,0,0,.4);box-shadow:0 3px 0 #5a0f16,0 6px 10px rgba(0,0,0,.4)}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #5a0f16}
+button.pick,button.sm,button.cnt{background:#e6d4a6;color:#3a2412;border:2px solid #b8923d;text-shadow:none;box-shadow:none;font-weight:400}
+button.pick.on,button.cnt.on{background:#2f6b3f;color:#fff3d6;border-color:var(--gold)}
+.amt{font-family:inherit;font-size:1.05rem;background:#fff8e4;color:#2a1a12;border:2px solid #b8923d}
+#msg{color:#e9d9a6}
+.info{color:#6a5236}.info b{color:#8d1b26}
+.pl{border-top:1px dashed #b8923d}.pl:first-child{border-top:0}
+#result h2{font-family:"Black Han Sans",sans-serif;font-weight:400;color:#8d1b26}
+.win{color:#1d6b36}.lose{color:#b8232f}
+.board{position:relative;margin:12px 0 18px;padding:10px 12px;background:#0b0b0b;border:3px solid var(--gold);border-radius:10px;box-shadow:0 0 0 3px #3d0d12,0 6px 16px rgba(0,0,0,.55),inset 0 0 22px rgba(232,196,106,.15)}
+.board::before{content:"";position:absolute;inset:4px;border:2px dotted #ffd978;border-radius:6px;pointer-events:none;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.bt{text-align:center;color:#ff5a4d;letter-spacing:.2em;font-size:.85rem;text-shadow:0 0 8px #ff5a4d}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;text-align:center}
+.cells small{display:block;color:#9fb8a4;font-size:.75rem;letter-spacing:.1em}
+.cells b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;color:#ffd978;font-size:1.25rem;text-shadow:0 0 10px rgba(255,217,120,.7)}
+.rot{display:none;text-align:center;color:#cdbb8a;margin:0 0 10px;font-size:.9rem}
+@media (orientation:portrait){.rot{display:block}}
+@media (min-width:700px) and (orientation:landscape){
+main{max-width:1180px;display:grid;grid-template-columns:1.5fr 1fr;gap:14px 18px;align-items:start}
+h1,.board,#result{grid-column:1/-1}
+.board,.panel{margin:0}
+.track{grid-column:1;grid-row:3/span 3}
+main>.panel:not(#players):not(#result){grid-column:2;grid-row:3}
+#players{grid-column:2;grid-row:4}
+.bar{grid-column:2;grid-row:5;margin:0}
+.lane{height:64px}
+}
+@media (orientation:landscape) and (max-height:520px){
+body{padding:10px 14px}
+h1{font-size:1.4rem;margin:0}h1::after{height:12px;margin-top:6px}
+.board{padding:6px 10px}
+.lane{height:44px;margin:4px 0}
+.horse{width:52px;height:32px}
+}
+.row>b{white-space:nowrap;flex:none}
+#cnts{display:flex;gap:6px;flex:1;min-width:0}
+button.cnt{flex:1;min-width:0;padding:8px 0;font-size:.95rem}
+.up{animation:swU var(--dur,.5s) linear infinite}
+.lo{animation:swL var(--dur,.5s) linear infinite}
+.p0{animation-delay:0s}.p1{animation-delay:calc(var(--dur,.5s)*-.15)}.p2{animation-delay:calc(var(--dur,.5s)*-.5)}.p3{animation-delay:calc(var(--dur,.5s)*-.65)}
+.bob{transform-origin:38px 25px}
+.horse .bob,.horse .tail{animation-duration:calc(var(--dur,.5s)/2)}
+.nod{transform-origin:56px 14px;animation:nod calc(var(--dur,.5s)/2) ease-in-out infinite alternate}
+.mv{animation-play-state:paused}.running .mv{animation-play-state:running}.running .horse.fin .mv{animation-play-state:paused}
+@keyframes swU{0%{transform:rotate(-38deg)}50%{transform:rotate(34deg)}100%{transform:rotate(-38deg)}}
+@keyframes swL{0%{transform:rotate(5deg)}50%{transform:rotate(0deg)}75%{transform:rotate(85deg)}100%{transform:rotate(5deg)}}
+@keyframes bob{from{transform:translateY(0) rotate(-1.2deg)}to{transform:translateY(-3px) rotate(1.4deg)}}
+@keyframes nod{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);background:radial-gradient(ellipse at 50% 30%,#2a7a4e 0,#0f2a1d 60%,#050f0a 100%);transition:opacity .7s,transform .7s}
+#intro.hide{opacity:0;transform:scale(1.08);pointer-events:none}
+.in-title{font-family:Black Han Sans,sans-serif;font-size:3rem;color:var(--gold);text-shadow:0 3px 0 #7a1a22,0 6px 0 #3d0d12,0 0 28px rgba(232,196,106,.5);animation:rise .9s cubic-bezier(.2,.9,.3,1.2) both}
+.in-sub{color:#ff5a4d;letter-spacing:.3em;text-shadow:0 0 10px #ff5a4d;animation:rise .8s .4s both}
+.in-track{position:relative;width:calc(100% + 32px);height:110px;overflow:hidden;margin:18px 0;background:repeating-linear-gradient(90deg,#3f8c50 0 36px,#357b46 36px 72px);border-block:4px solid var(--gold);animation:rise .8s .7s both}
+.ih{top:auto;transform:none;width:96px;height:60px;animation:dash 4.5s linear infinite}
+@keyframes dash{from{left:-110px}to{left:100%}}
+.in-btn{font-size:1.4rem;padding:14px 46px;animation:rise .8s 1.3s both,pulse 1.6s 2.1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+@keyframes rise{from{opacity:0;transform:translateY(-24px) scale(.92)}to{opacity:1;transform:none}}
+html{font-size:19px}
+main{max-width:840px}
+.lane{height:70px;margin:8px 0}
+.horse{width:90px;height:56px}
+.track{padding:14px}
+.up,.lo{animation-timing-function:ease-in-out}
+@keyframes swU{0%{transform:rotate(-32deg)}50%{transform:rotate(30deg)}100%{transform:rotate(-32deg)}}
+@keyframes swL{0%{transform:rotate(4deg)}45%{transform:rotate(0deg)}75%{transform:rotate(70deg)}100%{transform:rotate(4deg)}}
+@media (min-width:700px) and (orientation:landscape){main{max-width:1320px}.lane{height:80px}}
+@media (orientation:landscape) and (max-height:520px){.lane{height:46px;margin:4px 0}.horse{width:58px;height:36px}}
+.track{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.tin{position:relative;width:max-content;min-width:100%}
+.run{flex:none;width:1800px}
+.num{position:sticky;left:8px;z-index:3}
+</style>
+</head>
+<body>
+<div id='intro' class='running'><div class='in-title'>🏇 경마 게임</div><div class='in-sub'>TODAY’S RACE</div><div class='in-track' id='intro-track'></div><button id='enter' class='in-btn'>시작하기</button></div>
+<main>
+<h1>🏇 경마 게임</h1>
+<div class="board"><div class="bt">TODAY’S RACE · 오늘의 경주</div><div class="cells"><div><small>출전마</small><b>5두</b></div><div><small>배당</small><b>최대 150%</b></div><div><small>참가</small><b>최대 5명</b></div></div></div>
+<div class="rot">📱 화면을 가로로 돌리면 더 크게 즐기실 수 있어요</div>
+<div class="track" id="track"></div>
+
+<div class="panel">
+<div class="row"><b>참가 인원</b><span id="cnts"></span></div>
+<p class="info">보유 한도·배팅 한도 <b>각 최대 500포인트</b> (배팅 최소 10)<br>
+보상: <b>1등 150%</b> · <b>2등 130%</b> · <b>3등 110%</b> · <b>4등 70%</b> · <b>5등 50%</b> (배팅액 기준 지급)</p>
+</div>
+<div class="panel" id="players"></div>
+
+<div class="bar"><button id="go">시작</button><span id="msg">말과 금액을 정하고 시작하세요</span></div>
+<div class="panel" id="result"><h2>🏆 결과</h2><ol id="rank"></ol><ul id="outs"></ul></div>
+</main>
+<script>
+(function(){
+var N=5,BIAS=1.015,MAXBET=500,MINBET=10,START=500,MAXBAL=500,RATES=[1.5,1.3,1.1,0.7,0.5];
+var track=document.getElementById('track'),go=document.getElementById('go'),msg=document.getElementById('msg'),
+    result=document.getElementById('result'),rank=document.getElementById('rank'),outs=document.getElementById('outs'),
+    playersEl=document.getElementById('players'),cntsEl=document.getElementById('cnts');
+var horses=[],pos=[],raf=null,racing=false,count=2,players=[];
+for(var q=0;q<5;q++)players.push({bal:START,pick:-1,amt:100});
+
+function horseSVG(i){var coat=['#8b5a2b','#a0522d','#4a3328','#c9a66b','#6b4b3a'][i],dk=['#5e3b1b','#6e3719','#2a1c15','#8e7243','#44301f'][i],col=['#e63946','#f4a261','#2a9d8f','#4a6fe3','#9b5de5'][i],id='g'+i;return `<svg viewBox='0 0 80 50'><defs><radialGradient id='${id}' cx='40%' cy='30%' r='75%'><stop offset='0' stop-color='#fff' stop-opacity='.45'/><stop offset='.35' stop-color='${coat}'/><stop offset='1' stop-color='${dk}'/></radialGradient></defs><ellipse cx='38' cy='47' rx='26' ry='3' fill='#000' opacity='.25'/><g class='mv leg' style='transform-origin:27px 28px'><line x1='27' y1='28' x2='27' y2='45' stroke='${dk}' stroke-width='4' stroke-linecap='round'/></g><g class='mv leg b' style='transform-origin:51px 28px'><line x1='51' y1='28' x2='51' y2='45' stroke='${dk}' stroke-width='4' stroke-linecap='round'/></g><g class='mv bob'><g class='mv tail'><path d='M18 18Q4 20 7 36Q12 27 21 25Z' fill='${dk}'/></g><ellipse cx='38' cy='22' rx='21' ry='10.5' fill='url(#${id})'/><path d='M52 16L62 4L69 8L60 24Z' fill='url(#${id})'/><path d='M52 15L62 3L63 7L54 18Z' fill='${dk}'/><path d='M62 4L73 9L75 15L70 16L64 11Z' fill='url(#${id})'/><path d='M63 4L64 0L66 4Z' fill='${dk}'/><circle cx='69' cy='9' r='1' fill='#111'/><rect x='32' y='12' width='12' height='5' rx='2' fill='${col}'/><path d='M33 13L40 3L46 6L42 14Z' fill='${col}'/><circle cx='46' cy='3' r='3' fill='#f1c9a5'/><path d='M43 3A3 3 0 0 1 49 3Z' fill='${col}'/></g><g class='mv leg b' style='transform-origin:31px 28px'><line x1='31' y1='28' x2='31' y2='45' stroke='${coat}' stroke-width='4' stroke-linecap='round'/></g><g class='mv leg' style='transform-origin:55px 28px'><line x1='55' y1='28' x2='55' y2='45' stroke='${coat}' stroke-width='4' stroke-linecap='round'/></g></svg>`;}
+function horseSVG2(i,pre){var coat=['#8b5a2b','#a0522d','#4a3328','#c9a66b','#6b4b3a'][i],dk=['#5e3b1b','#6e3719','#2a1c15','#8e7243','#44301f'][i],col=['#e63946','#f4a261','#2a9d8f','#4a6fe3','#9b5de5'][i],id=(pre||'h')+i;
+function leg(x,c,p){return `<g class='mv up ${p}' style='transform-origin:${x}px 27px'><line x1='${x}' y1='27' x2='${x}' y2='36' stroke='${c}' stroke-width='4.4' stroke-linecap='round'/><g class='mv lo ${p}' style='transform-origin:${x}px 36px'><line x1='${x}' y1='36' x2='${x}' y2='45' stroke='${c}' stroke-width='3.2' stroke-linecap='round'/><circle cx='${x}' cy='45.5' r='1.8' fill='#222'/></g></g>`;}
+return `<svg viewBox='0 0 80 50'><defs><radialGradient id='${id}' cx='40%' cy='30%' r='75%'><stop offset='0' stop-color='#fff' stop-opacity='.45'/><stop offset='.35' stop-color='${coat}'/><stop offset='1' stop-color='${dk}'/></radialGradient></defs><ellipse cx='38' cy='47' rx='26' ry='3' fill='#000' opacity='.25'/>${leg(26,dk,'p0')}${leg(50,dk,'p2')}<g class='mv bob'><g class='mv tail'><path d='M18 18Q4 20 7 36Q12 27 21 25Z' fill='${dk}'/></g><ellipse cx='38' cy='22' rx='21' ry='10.5' fill='url(#${id})'/><g class='mv nod'><path d='M52 16L62 4L69 8L60 24Z' fill='url(#${id})'/><path d='M52 15L62 3L63 7L54 18Z' fill='${dk}'/><path d='M62 4L73 9L75 15L70 16L64 11Z' fill='url(#${id})'/><path d='M63 4L64 0L66 4Z' fill='${dk}'/><circle cx='69' cy='9' r='1' fill='#111'/></g><rect x='32' y='12' width='12' height='5' rx='2' fill='${col}'/><path d='M33 13L40 3L46 6L42 14Z' fill='${col}'/><circle cx='46' cy='3' r='3' fill='#f1c9a5'/><path d='M43 3A3 3 0 0 1 49 3Z' fill='${col}'/></g>${leg(31,coat,'p1')}${leg(55,coat,'p3')}</svg>`;}
+var tin=document.createElement('div');tin.className='tin';track.appendChild(tin);tin.insertAdjacentHTML('beforeend','<div class="finish"></div>');
+for(var i=0;i<N;i++){
+  var lane=document.createElement('div');lane.className='lane';
+  lane.innerHTML='<div class="num c'+(i+1)+'">'+(i+1)+'번</div><div class="run"><div class="horse">'+horseSVG2(i)+'</div></div>';
+  tin.appendChild(lane);horses.push(lane.querySelector('.horse'));
+}
+function place(){for(var i=0;i<N;i++){var run=horses[i].parentNode,w=run.clientWidth-horses[i].offsetWidth;horses[i].style.left=(pos[i]/100*w)+'px';}}
+function reset(){pos=[];for(var i=0;i<N;i++)pos.push(0);place();track.scrollLeft=0;}
+function fmt(n){return n.toLocaleString('ko-KR');}
+
+function render(){
+  cntsEl.innerHTML='';
+  for(var c=1;c<=5;c++){var b=document.createElement('button');b.className='cnt'+(c===count?' on':'');b.textContent=c+'명';b.dataset.c=c;b.disabled=racing;cntsEl.appendChild(b);}
+  var h='';
+  for(var p=0;p<count;p++){
+    var s=players[p],pk='';
+    for(var k=0;k<N;k++)pk+='<button class="pick'+(s.pick===k?' on':'')+'" data-k="'+k+'"'+(racing?' disabled':'')+'>'+(k+1)+'번</button>';
+    h+='<div class="pl" data-p="'+p+'"><div class="row"><b>플레이어 '+(p+1)+'</b><span class="pb">💰 '+fmt(s.bal)+'</span></div>'+
+       '<div class="picks">'+pk+'</div><div class="row2"><input class="amt" type="number" min="10" max="500" step="10" inputmode="numeric" value="'+s.amt+'"'+(racing?' disabled':'')+'>'+
+       '<button class="sm" data-add="100"'+(racing?' disabled':'')+'>+100</button><button class="sm" data-max="1"'+(racing?' disabled':'')+'>최대</button></div></div>';
+  }
+  playersEl.innerHTML=h;
+}
+cntsEl.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||racing)return;count=+b.dataset.c;render();});
+playersEl.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||racing)return;
+  var p=+b.closest('.pl').dataset.p,s=players[p];
+  if(b.dataset.k!==undefined)s.pick=+b.dataset.k;
+  else if(b.dataset.add)s.amt=Math.min(MAXBET,s.bal,(s.amt||0)+(+b.dataset.add));
+  else if(b.dataset.max)s.amt=Math.min(MAXBET,s.bal);
+  render();
+});
+playersEl.addEventListener('input',function(e){
+  if(!e.target.classList.contains('amt'))return;
+  players[+e.target.closest('.pl').dataset.p].amt=Math.floor(+e.target.value)||0;
+});
+
+function start(){
+  for(var p=0;p<count;p++){
+    var s=players[p],lim=Math.min(MAXBET,s.bal);
+    if(s.pick<0){msg.textContent='플레이어 '+(p+1)+': 배팅할 말을 골라 주세요';return;}
+    if(!(s.amt>=MINBET)||s.amt>lim){msg.textContent='플레이어 '+(p+1)+': 배팅 금액은 '+MINBET+'~'+fmt(lim)+' 사이로 입력해 주세요';return;}
+  }
+  for(p=0;p<count;p++){players[p].bet=players[p].amt;players[p].bal-=players[p].bet;}
+  racing=true;render();cancelAnimationFrame(raf);reset();track.classList.add('running');horses.forEach(function(h){h.classList.remove('fin');});
+  result.style.display='none';go.disabled=true;msg.textContent='달리는 중...';
+  var finished=[],acc=0,last=performance.now(),w=[0,0,0,0,0],vel=[.27,.27,.27,.27,.27];
+  function frame(t){
+    acc+=Math.min((t-last)/16.7,6);last=t;var crossed=[];while(acc>=1){acc-=1;
+    for(var i=0;i<N;i++){
+      if(finished.indexOf(i)>-1)continue;
+      w[i]=w[i]*0.96+(Math.random()-.5)*0.049;var sp=Math.max(0.12,0.27+w[i])*(i===3?BIAS:1);pos[i]+=sp;vel[i]=vel[i]*.985+sp*.015;
+      if(pos[i]>=100){crossed.push(i);}
+    }
+    if(crossed.length)break;}
+    crossed.sort(function(a,b){return pos[b]-pos[a]||Math.random()-.5;});crossed.forEach(function(i){pos[i]=100;horses[i].classList.add('fin');});
+    finished=finished.concat(crossed);place();var mx=Math.max.apply(null,pos),rn=horses[0].parentNode,tx=rn.offsetLeft+mx/100*rn.clientWidth-track.clientWidth*0.5;track.scrollLeft+=(Math.max(0,tx)-track.scrollLeft)*0.2;for(var j=0;j<N;j++){var dd=Math.min(.55,Math.max(.32,Math.round(0.42*0.27/Math.max(vel[j],.14)*50)/50))+'s';if(horses[j]._d!==dd){horses[j]._d=dd;horses[j].style.setProperty('--dur',dd);}}
+    if(finished.length<N)raf=requestAnimationFrame(frame);else done(finished);
+  }
+  raf=requestAnimationFrame(frame);
+}
+function done(order){
+  rank.innerHTML='';
+  order.forEach(function(h,idx){
+    var li=document.createElement('li');
+    li.innerHTML=(['🥇','🥈','🥉'][idx]||'')+' <b class="c'+(h+1)+'">'+(h+1)+'번 말</b>';
+    rank.appendChild(li);
+  });
+  outs.innerHTML='';
+  for(var p=0;p<count;p++){
+    var s=players[p],r=order.indexOf(s.pick),pay=Math.round(s.bet*RATES[r]),net=pay-s.bet;
+    s.bal=Math.min(MAXBAL,s.bal+pay);
+    var li=document.createElement('li');
+    li.innerHTML='플레이어 '+(p+1)+' · '+(s.pick+1)+'번 말 ('+(r+1)+'등) <span class="'+(net>=0?'win':'lose')+'">'+(net>=0?'+':'-')+fmt(Math.abs(net))+'</span>';
+    outs.appendChild(li);
+    var note='';
+    if(s.bal<MINBET){s.bal=START;li.innerHTML+=' <small>(포인트 소진, 500 재충전)</small>';}
+    s.amt=Math.min(s.amt,MAXBET,s.bal);
+  }
+  racing=false;track.classList.remove('running');result.style.display='block';
+  msg.textContent='우승: '+(order[0]+1)+'번 말!';
+  go.disabled=false;go.textContent='다시 시작';render();
+}
+go.addEventListener('click',start);
+window.addEventListener('resize',place);
+var intro=document.getElementById('intro'),itrack=document.getElementById('intro-track');
+[0,1,2,3,4].forEach(function(i){var d=document.createElement('div');d.className='horse ih';d.style.setProperty('--dur','.4s');d.style.animationDelay=(-i*0.9)+'s';d.style.bottom=(6+(i%3)*16)+'px';d.innerHTML=horseSVG2(i,'i');itrack.appendChild(d);});
+document.getElementById('enter').addEventListener('click',function(){intro.classList.add('hide');setTimeout(function(){intro.remove();place();},700);});
+reset();render();
+})();
+</script>
+</body>
+</html>
